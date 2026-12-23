@@ -15,6 +15,23 @@
     maths: {
       theory: "Concepts and Formulae"
     },
+    english: {
+      theory: "Textbook & Language Concepts",
+      ncert: "Textbook / Workbook Practice",
+      exemplar: "Literature & Language Practice"
+    },
+    hindi_a: {
+      theory: "पाठ्यपुस्तक एवं अवधारणाएँ",
+      ncert: "पाठ्यपुस्तक अभ्यास",
+      exemplar: "व्याकरण एवं लेखन अभ्यास"
+    },
+    it402: {
+      theory: "Theory & Concepts",
+      ncert: "Textbook Exercises",
+      exemplar: "Practical Work",
+      pyq: "Previous Year Questions",
+      cbq: "Competency & Application Practice"
+    },
     default: {
       theory: "Theory Read",
       ncert: "NCERT Questions",
