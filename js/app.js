@@ -135,10 +135,32 @@
     }
   }
 
+  function getSubjectsForGrade(grade = 10) {
+    return Number(grade) === 9 ? (window.CLASS_9 || []) : (window.CLASS_10 || []);
+  }
+
   function getSubjectsData() {
     const profile = window.TrackerStorage.getActiveProfile(state);
     if (!profile) return window.CLASS_10 || [];
-    return profile.grade === 9 ? (window.CLASS_9 || []) : (window.CLASS_10 || []);
+    return getSubjectsForGrade(profile.grade);
+  }
+
+  function renderDatesheetFields(subjects, prefix, datesheet = {}) {
+    return subjects.map(sub =>
+      '<div class="form-group">' +
+        '<label for="' + prefix + '-' + sub.examKey + '">' + escapeHtml(sub.name) + ' Exam Date</label>' +
+        '<input type="date" id="' + prefix + '-' + sub.examKey + '" class="form-input" data-exam-key="' + sub.examKey + '" value="' + escapeHtml(datesheet[sub.examKey] || "") + '" required />' +
+      '</div>'
+    ).join("");
+  }
+
+  function readDatesheetFields(container, subjects) {
+    const result = {};
+    subjects.forEach(sub => {
+      const input = container.querySelector('[data-exam-key="' + sub.examKey + '"]');
+      result[sub.examKey] = input ? input.value : "";
+    });
+    return result;
   }
 
   function render() {
@@ -654,7 +676,7 @@
     }
 
     const resources = window.CLASS_10_RESOURCES || {};
-    const subjectNames = { science: "Science", maths: "Mathematics", sst: "Social Science" };
+    const subjectNames = Object.fromEntries((window.CLASS_10 || []).map(sub => [sub.id, sub.name]));
 
     let html = `
       <h2>Class ${profile.grade} Question Papers & Resources</h2>
@@ -741,18 +763,7 @@
         <div class="card">
           <h3>📅 Exam Datesheet (Class ${profile.grade})</h3>
           <form id="datesheetForm">
-            <div class="form-group">
-              <label for="dsScience">Science Exam Date</label>
-              <input type="date" id="dsScience" class="form-input" value="${profile.datesheet ? profile.datesheet.science || "" : ""}" required />
-            </div>
-            <div class="form-group">
-              <label for="dsMaths">Mathematics Exam Date</label>
-              <input type="date" id="dsMaths" class="form-input" value="${profile.datesheet ? profile.datesheet.maths || "" : ""}" required />
-            </div>
-            <div class="form-group">
-              <label for="dsSst">Social Science Exam Date</label>
-              <input type="date" id="dsSst" class="form-input" value="${profile.datesheet ? profile.datesheet.sst || "" : ""}" required />
-            </div>
+            ${renderDatesheetFields(getSubjectsData(), "ds", profile.datesheet || {})}
             <button type="submit" class="btn btn-primary">Save Datesheet</button>
           </form>
         </div>
@@ -837,18 +848,7 @@
           <h3>Step 2 of 4: Exam Datesheet</h3>
           <p>Set your upcoming exam dates to calculate preparation pace.</p>
           <form id="onboardingFormStep2">
-            <div class="form-group">
-              <label for="obScienceDate">Science Exam Date</label>
-              <input type="date" id="obScienceDate" class="form-input" required />
-            </div>
-            <div class="form-group">
-              <label for="obMathsDate">Mathematics Exam Date</label>
-              <input type="date" id="obMathsDate" class="form-input" required />
-            </div>
-            <div class="form-group">
-              <label for="obSstDate">Social Science Exam Date</label>
-              <input type="date" id="obSstDate" class="form-input" required />
-            </div>
+            <div id="onboardingDatesContainer">${renderDatesheetFields(getSubjectsForGrade(10), "ob", {})}</div>
             <div id="dateWarningMsg" style="color:var(--status-amber); font-size:var(--font-size-sm); margin-bottom:0.5rem; display:none;"></div>
             <button type="submit" class="btn btn-primary btn-block">Next: Select Exam Syllabus →</button>
           </form>
@@ -1042,12 +1042,10 @@
         datesheetForm.addEventListener("submit", e => {
           e.preventDefault();
           const profile = window.TrackerStorage.getActiveProfile(state);
-          const sc = document.getElementById("dsScience").value;
-          const ma = document.getElementById("dsMaths").value;
-          const ss = document.getElementById("dsSst").value;
+          const datesheet = readDatesheetFields(datesheetForm, getSubjectsData());
 
           window.TrackerStorage.updateProfileDetails(state, profile.id, {
-            datesheet: { science: sc, maths: ma, sst: ss }
+            datesheet
           });
           showCustomAlertModal("Saved", "Datesheet saved successfully!", () => {
             render();
@@ -1095,6 +1093,16 @@
     if (currentScreen === "onboarding") {
       onboardingDraft = { name: "", grade: 10, datesheet: {}, examSyllabus: null };
 
+      const gradeSelect = document.getElementById("obGrade");
+      if (gradeSelect) {
+        gradeSelect.addEventListener("change", () => {
+          const dateContainer = document.getElementById("onboardingDatesContainer");
+          if (dateContainer) {
+            dateContainer.innerHTML = renderDatesheetFields(getSubjectsForGrade(Number(gradeSelect.value)), "ob", {});
+          }
+        });
+      }
+
       const obForm1 = document.getElementById("onboardingFormStep1");
       if (obForm1) {
         obForm1.addEventListener("submit", e => {
@@ -1113,16 +1121,16 @@
       if (obForm2) {
         obForm2.addEventListener("submit", e => {
           e.preventDefault();
-          const scDate = document.getElementById("obScienceDate").value;
-          const maDate = document.getElementById("obMathsDate").value;
-          const ssDate = document.getElementById("obSstDate").value;
+          const selectedSubjects = getSubjectsForGrade(onboardingDraft.grade);
+          const datesheet = readDatesheetFields(document.getElementById("onboardingDatesContainer"), selectedSubjects);
+          const dateValues = Object.values(datesheet);
 
           const today = new Date(window.TrackerStorage.getTodayString());
           const maxDate = new Date();
           maxDate.setMonth(maxDate.getMonth() + 12);
 
           let warning = "";
-          [scDate, maDate, ssDate].forEach(dStr => {
+          dateValues.forEach(dStr => {
             const d = new Date(dStr);
             if (d < today) warning = "Warning: One or more dates are in the past.";
             else if (d > maxDate) warning = "Warning: One or more dates are more than 12 months out.";
@@ -1134,7 +1142,7 @@
             warnEl.style.display = "block";
           }
 
-          onboardingDraft.datesheet = { science: scDate, maths: maDate, sst: ssDate };
+          onboardingDraft.datesheet = datesheet;
           onboardingDraft.examSyllabus = window.TrackerStorage.getDefaultExamSyllabus(onboardingDraft.grade);
 
           populateSyllabusChecklistStep(onboardingDraft);
@@ -1268,7 +1276,10 @@
   }
 
   function readSyllabusChecklistFromDom() {
-    const result = { science: [], maths: [], sst: [] };
+    const result = {};
+    (window.CLASS_9 || []).concat(window.CLASS_10 || []).forEach(sub => {
+      if (!result[sub.id]) result[sub.id] = [];
+    });
     const checkboxes = document.querySelectorAll("input.syll-cb");
     checkboxes.forEach(cb => {
       if (cb.checked) {
