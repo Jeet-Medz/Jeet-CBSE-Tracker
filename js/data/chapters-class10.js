@@ -246,8 +246,10 @@ const CLASS_10 = [
         { id: "it_base_11", no: 11, name: "Queries in Base", pdfs: null },
         { id: "it_base_12", no: 12, name: "Forms and Reports", pdfs: null }
       ]},
-      { id: "it402_workplace", name: "Part B — Workplace Safety", chapters: [
-        { id: "it_safe_13", no: 13, name: "Health, Safety and Security at Workplace", pdfs: null }
+      { id: "it402_workplace", name: "Part B — Maintain Healthy, Safe and Secure Working Environment", chapters: [
+        { id: "it_safe_13", no: 13, name: "Health, Safety and Security at Workplace", pdfs: null },
+        { id: "it_safe_14", no: 14, name: "Workplace Quality Measures", pdfs: null },
+        { id: "it_safe_15", no: 15, name: "Prevent Accidents and Emergencies", pdfs: null }
       ]},
       { id: "it402_practical", name: "Practical & Project Work", chapters: [
         { id: "it_practical_1", no: 1, name: "Practical Examination & Viva Voce", pdfs: null },
