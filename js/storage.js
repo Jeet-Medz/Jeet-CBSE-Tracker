@@ -29,9 +29,9 @@
 
   function getDefaultExamSyllabus(grade) {
     const dataset = grade === 9 ? window.CLASS_9 : window.CLASS_10;
-    if (!dataset) return { science: [], maths: [], sst: [] };
+    if (!dataset) return {};
 
-    const syllabus = { science: [], maths: [], sst: [] };
+    const syllabus = {};
 
     dataset.forEach(sub => {
       const ids = [];
@@ -59,7 +59,21 @@
     if (!profile.examSyllabus) {
       profile.examSyllabus = getDefaultExamSyllabus(profile.grade || 10);
       profile.needsSyllabusConfirmation = true;
+    } else {
+      // Add newly introduced subjects to older profiles without changing earlier selections.
+      const dataset = (profile.grade || 10) === 9 ? window.CLASS_9 : window.CLASS_10;
+      (dataset || []).forEach(sub => {
+        if (!Array.isArray(profile.examSyllabus[sub.id])) {
+          profile.examSyllabus[sub.id] = sub.groups.flatMap(g => g.chapters.map(ch => getScopedChapterId(sub.id, g.id, ch.id, profile.grade || 10)));
+        }
+      });
     }
+
+    const dateDataset = (profile.grade || 10) === 9 ? window.CLASS_9 : window.CLASS_10;
+    if (!profile.datesheet) profile.datesheet = {};
+    (dateDataset || []).forEach(sub => {
+      if (profile.datesheet[sub.examKey] === undefined) profile.datesheet[sub.examKey] = "";
+    });
 
     if (profile.grade === 9 && !profile.v5Class9EditionMigrated) {
       migrateClass9ProfileV5(profile);
@@ -168,7 +182,7 @@
       id: generateId(),
       name: name || "Student",
       grade: Number(grade) || 10,
-      datesheet: datesheet || { science: "", maths: "", sst: "" },
+      datesheet: datesheet || {},
       examSyllabus: examSyllabus || getDefaultExamSyllabus(grade),
       progress: {},
       streak: { count: 1, lastActive: getTodayString() }
